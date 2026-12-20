@@ -1,7 +1,7 @@
 import { ClientCapabilities } from "~/prisma/client/enums";
 import { defineClientEventHandler } from "~/server/internal/clients/event-handler";
-import prisma from "~/server/internal/db/database";
 import saveManager from "~/server/internal/saves";
+import { assertGameVisible } from "~/server/internal/utils/ageRestrictions";
 
 export default defineClientEventHandler(
   async (h3, { fetchClient, fetchUser }) => {
@@ -32,12 +32,7 @@ export default defineClientEventHandler(
         statusMessage: "Invalid slotIndex",
       });
 
-    const game = await prisma.game.findUnique({
-      where: { id: gameId },
-      select: { id: true },
-    });
-    if (!game)
-      throw createError({ statusCode: 400, statusMessage: "Invalid game ID" });
+    await assertGameVisible(user.id, user.admin, gameId);
 
     await saveManager.pushSave(
       gameId,

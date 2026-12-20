@@ -1,5 +1,6 @@
 import { defineClientEventHandler } from "~/server/internal/clients/event-handler";
 import userLibraryManager from "~/server/internal/userlibrary";
+import { getGameVisibilityFilter } from "~/server/internal/utils/ageRestrictions";
 
 export default defineClientEventHandler(async (h3, { fetchUser }) => {
   const user = await fetchUser();
@@ -13,7 +14,8 @@ export default defineClientEventHandler(async (h3, { fetchUser }) => {
 
   // Fetch specific collection
   // Will not return the default collection
-  const collection = await userLibraryManager.fetchCollection(id);
+  const gameFilter = await getGameVisibilityFilter(user.id, user.admin);
+  const collection = await userLibraryManager.fetchCollection(id, gameFilter);
   if (!collection)
     throw createError({
       statusCode: 404,

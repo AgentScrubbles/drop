@@ -1,6 +1,7 @@
 import { ClientCapabilities } from "~/prisma/client/enums";
 import { defineClientEventHandler } from "~/server/internal/clients/event-handler";
 import prisma from "~/server/internal/db/database";
+import { assertGameVisible } from "~/server/internal/utils/ageRestrictions";
 
 export default defineClientEventHandler(
   async (h3, { fetchClient, fetchUser }) => {
@@ -18,12 +19,7 @@ export default defineClientEventHandler(
         statusMessage: "No gameID in route params",
       });
 
-    const game = await prisma.game.findUnique({
-      where: { id: gameId },
-      select: { id: true },
-    });
-    if (!game)
-      throw createError({ statusCode: 400, statusMessage: "Invalid game ID" });
+    await assertGameVisible(user.id, user.admin, gameId);
 
     const playtime = await prisma.playtime.findUnique({
       where: {
