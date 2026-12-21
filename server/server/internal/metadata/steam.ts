@@ -850,6 +850,12 @@ export class SteamProvider implements MetadataProvider {
       const org = STEAM_RATING_KEY_TO_ORG[key];
       if (!org) continue;
 
+      // Some Steam rating blocks omit `rating` (carrying only descriptors or
+      // required_age), despite the type. Skip those rather than crashing the
+      // whole metadata import on `undefined.toUpperCase()`.
+      if (typeof entry?.rating !== "string" || entry.rating.length === 0)
+        continue;
+
       const normalized =
         STEAM_RATING_NORMALIZE[key]?.[entry.rating] ??
         entry.rating.toUpperCase();
