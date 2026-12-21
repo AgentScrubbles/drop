@@ -4,12 +4,18 @@ on:
   workflow_dispatch: {}
   release:
     types: [published]
+  # Build a deployable image for every push to main and feature branches so
+  # it can be rolled out to a cluster before/after merging.
+  push:
+    branches:
+      - main
+      - "feature/**"
   # This can be used to automatically publish nightlies at UTC nighttime
   schedule:
     - cron: "0 2 * * *" # run at 2 AM UTC
 
 env:
-  REGISTRY_IMAGE: ghcr.io/drop-oss/drop
+  REGISTRY_IMAGE: ghcr.io/agentscrubbles/drop
 
 jobs:
   build:
@@ -133,7 +139,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: |
-            ghcr.io/drop-OSS/drop
+            ghcr.io/agentscrubbles/drop
           tags: |
             type=schedule,pattern=nightly
             type=schedule,pattern=nightly.${{ steps.get_final_ver.outputs.today }}
