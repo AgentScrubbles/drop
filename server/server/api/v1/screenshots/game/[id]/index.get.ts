@@ -1,10 +1,11 @@
 // get all user screenshots by game
 import aclManager from "~/server/internal/acls";
 import screenshotManager from "~/server/internal/screenshots";
+import { assertGameVisible } from "~/server/internal/utils/ageRestrictions";
 
 export default defineEventHandler(async (h3) => {
-  const userId = await aclManager.getUserIdACL(h3, ["screenshots:read"]);
-  if (!userId) throw createError({ statusCode: 403 });
+  const user = await aclManager.getUserACL(h3, ["screenshots:read"]);
+  if (!user) throw createError({ statusCode: 403 });
 
   const gameId = getRouterParam(h3, "id");
   if (!gameId)
@@ -13,6 +14,8 @@ export default defineEventHandler(async (h3) => {
       statusMessage: "Missing game ID",
     });
 
-  const results = await screenshotManager.getUserAllByGame(userId, gameId);
+  await assertGameVisible(user.id, user.admin, gameId);
+
+  const results = await screenshotManager.getUserAllByGame(user.id, gameId);
   return results;
 });

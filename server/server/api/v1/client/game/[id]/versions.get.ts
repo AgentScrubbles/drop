@@ -4,6 +4,7 @@ import { defineClientEventHandler } from "~/server/internal/clients/event-handle
 import prisma from "~/server/internal/db/database";
 import type { GameVersionSize } from "~/server/internal/gamesize";
 import gameSizeManager from "~/server/internal/gamesize";
+import { assertGameVisible } from "~/server/internal/utils/ageRestrictions";
 
 type VersionDownloadOption = {
   gameId: string;
@@ -26,7 +27,7 @@ const Query = type({
   previous: "string?",
 });
 
-export default defineClientEventHandler(async (h3) => {
+export default defineClientEventHandler(async (h3, { fetchUser }) => {
   const id = getRouterParam(h3, "id")!;
   if (!id)
     throw createError({
@@ -37,6 +38,9 @@ export default defineClientEventHandler(async (h3) => {
   const query = Query(getQuery(h3));
   if (query instanceof ArkErrors)
     throw createError({ statusCode: 400, message: query.summary });
+
+  const user = await fetchUser();
+  await assertGameVisible(user.id, user.admin, id);
 
   const rawVersions = await prisma.gameVersion.findMany({
     where: {

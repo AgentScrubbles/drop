@@ -1,5 +1,6 @@
 import { defineClientEventHandler } from "~/server/internal/clients/event-handler";
 import userLibraryManager from "~/server/internal/userlibrary";
+import { assertGameVisible } from "~/server/internal/utils/ageRestrictions";
 
 export default defineClientEventHandler(async (h3, { fetchUser }) => {
   const user = await fetchUser();
@@ -15,6 +16,8 @@ export default defineClientEventHandler(async (h3, { fetchUser }) => {
   const gameId = body.id;
   if (!gameId)
     throw createError({ statusCode: 400, statusMessage: "Game ID required" });
+
+  await assertGameVisible(user.id, user.admin, gameId);
 
   return await userLibraryManager.collectionAdd(gameId, id, user.id);
 });
