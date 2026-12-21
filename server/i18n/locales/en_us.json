@@ -851,6 +851,7 @@
         "name": "Name",
         "noBannedRatings": "No banned ratings configured.",
         "noMembers": "No members in this group.",
+        "oidcGroupsNote": "Groups are managed by your OIDC provider. They are created automatically as users log in, and membership is synced from the provider on each login. You can still create a group ahead of time and configure its age ratings and library access here.",
         "oidcManagedNote": "Group membership is managed by your OIDC provider. Members are automatically synced when users log in. To change group membership, update your identity provider's group assignments.",
         "removeBannedRating": "Remove",
         "removeMember": "Remove",

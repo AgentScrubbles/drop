@@ -1,6 +1,7 @@
 import { type } from "arktype";
 import { readDropValidatedBody, throwingArktype } from "~/server/arktype";
 import aclManager from "~/server/internal/acls";
+import authManager from "~/server/internal/auth";
 import prisma from "~/server/internal/db/database";
 
 const PatchMembers = type({
@@ -10,6 +11,14 @@ const PatchMembers = type({
 export default defineEventHandler(async (h3) => {
   const allowed = await aclManager.allowSystemACL(h3, ["user:delete"]);
   if (!allowed) throw createError({ statusCode: 403 });
+
+  // Under OIDC the provider owns membership (synced on login), so editing it
+  // here would just be overwritten. Reject explicitly instead of silently.
+  if (authManager.getAuthProviders().OpenID)
+    throw createError({
+      statusCode: 409,
+      statusMessage: "Group membership is managed by your OIDC provider",
+    });
 
   const id = getRouterParam(h3, "id")!;
   const body = await readDropValidatedBody(h3, PatchMembers);

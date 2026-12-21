@@ -155,6 +155,15 @@
         </div>
       </div>
 
+      <div
+        v-if="oidcEnabled"
+        class="mt-4 rounded-md bg-blue-900/30 border border-blue-700/50 p-4"
+      >
+        <p class="text-sm text-blue-300">
+          {{ $t("users.admin.groups.oidcGroupsNote") }}
+        </p>
+      </div>
+
       <div class="mt-8 flow-root">
         <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
           <div
@@ -335,6 +344,7 @@
 </template>
 
 <script setup lang="ts">
+import type { AuthMec } from "~/prisma/client/enums";
 import { useUsers } from "~/composables/users";
 import type { UserModel } from "~/prisma/client/models";
 
@@ -369,12 +379,25 @@ const showCreateGroup = ref(false);
 const newGroupName = ref("");
 const newGroupDescription = ref("");
 const groupToDelete = ref<GroupListItem | undefined>();
+const oidcEnabled = ref(false);
 
 const fetchGroups = async () => {
   groups.value = await $dropFetch<GroupListItem[]>("/api/v1/admin/groups");
 };
 
-await fetchGroups();
+// When OIDC is enabled, group membership (and group existence) is driven by
+// the provider; surface a note so admins know manual membership won't stick.
+const checkOidc = async () => {
+  try {
+    const auth =
+      await $dropFetch<Record<string, unknown>>("/api/v1/admin/auth");
+    oidcEnabled.value = !!auth["OpenID" as AuthMec];
+  } catch {
+    oidcEnabled.value = false;
+  }
+};
+
+await Promise.all([fetchGroups(), checkOidc()]);
 
 const createGroup = async () => {
   await $dropFetch("/api/v1/admin/groups", {

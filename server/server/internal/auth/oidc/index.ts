@@ -525,6 +525,17 @@ export class OIDCManager {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return;
 
+    // The provider is the source of truth for which groups exist. OIDC can't
+    // enumerate groups, so learn them as we see them: auto-create any claim
+    // group Drop hasn't seen yet. Idempotent via the UserGroup.name unique
+    // constraint.
+    if (oidcGroups.length > 0) {
+      await prisma.userGroup.createMany({
+        data: oidcGroups.map((name) => ({ name })),
+        skipDuplicates: true,
+      });
+    }
+
     const groupsToSet =
       oidcGroups.length === 0
         ? []
